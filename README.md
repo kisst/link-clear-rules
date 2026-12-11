@@ -21,23 +21,27 @@ Published to GitHub Pages by CI, only after validation passes:
 | SHA-256 hashes | `rules.min.hash`, `rules.minify.hash` at the same location |
 | Source commit | <https://kisst.github.io/link-clear-rules/commit.txt> |
 
-Link Clear bundles a copy of `data.min.json` and, when the user taps "Update
-rules now", downloads `data.min.json` from the URL above.
+Link Clear bundles a copy of the minified build and, when the user taps "Update
+rules now", downloads `data.minify.json` from the URL above.
 
 ## How this repo relates to ClearURLs
 
 - **Upstream:** `gitlab.com/ClearURLs/rules`, branch `master`. Our default
   branch is `main`.
 - **Syncing:** a weekly workflow (`upstream-sync.yml`) opens a PR from the
-  `upstream-sync` branch when upstream has new commits. It reports whether the
-  merge is clean and passes validation. A maintainer reviews and merges it
-  with a merge commit, so upstream history stays intact.
+  `upstream-sync` branch, which holds upstream merged into `main`, when
+  upstream has new commits. It reports whether the result passes validation;
+  on a merge conflict it opens an issue instead. A maintainer reviews the PR
+  and merges it with a merge commit (not a squash), so upstream history stays
+  intact.
 - **Our additions:** new providers are appended at the end of `data.min.json`,
   following upstream's contributing rules, so they can also be offered
   upstream. When upstream ships an equivalent provider, we drop ours in the
   sync PR.
-- **Files changed from upstream:** this README, `CONTRIBUTING.md`, the GitHub
-  workflows, and `build_tools/validateLinkClear.cjs` / `build_tools/index.html`.
+- **Files changed from upstream:** this README, `CONTRIBUTING.md`,
+  `docs/writing-rules.md`, the GitHub workflows,
+  `build_tools/validateLinkClear.cjs` / `build_tools/index.html`, and
+  `tests/link-clear-cases.*`.
   Upstream's `CNAME`, GitHub Pages deploy workflow, funding and lockdown
   config were removed because they belong to upstream's own infrastructure.
 
@@ -66,6 +70,11 @@ Additions so far:
 | `globalRules` | Piano `pnespid` | [issue 112](https://github.com/ClearURLs/Rules/issues/112) |
 | `globalRules` | Greenhouse `gh_src` | [issue 345](https://gitlab.com/ClearURLs/rules/-/issues/345) |
 
+## Writing rules
+
+See [docs/writing-rules.md](docs/writing-rules.md) for how to decide what to
+remove, how to write the patterns, worked examples and how to test a rule.
+
 ## Validation
 
 `build_tools/validateLinkClear.cjs` runs on every push and PR, alongside
@@ -77,6 +86,10 @@ upstream's own tests. It requires:
   `temu.com`;
 - every `urlPattern`, `rules`, `rawRules`, `referralMarketing`, `exceptions`
   and `redirections` entry to compile as a regular expression.
+
+`tests/link-clear-cases.test.cjs` then checks every example URL in
+`tests/link-clear-cases.json`: the parameters each rule must remove and keep,
+and the redirect targets.
 
 Run it locally with Node 20 (for example in Docker):
 
