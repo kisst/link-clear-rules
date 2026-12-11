@@ -69,6 +69,8 @@ Additions so far:
 | `globalRules` | `ysclid`, `pk_cid` | [issue 350](https://gitlab.com/ClearURLs/rules/-/issues/350) |
 | `globalRules` | Piano `pnespid` | [issue 112](https://github.com/ClearURLs/Rules/issues/112) |
 | `globalRules` | Greenhouse `gh_src` | [issue 345](https://gitlab.com/ClearURLs/rules/-/issues/345) |
+| `bing.com/ck/a` (new) | Bing's click tracking; the destination is base64 in `u` (`redirectRules`) | [issue 256](https://github.com/ClearURLs/Rules/issues/256) |
+| `safelinks.protection.outlook.com` (new) | Outlook Safe Links wrapper (`redirectRules`) | |
 
 ## Writing rules
 
