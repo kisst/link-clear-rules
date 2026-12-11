@@ -4,15 +4,19 @@ Thanks for helping keep links clean.
 
 ## Adding or changing rules
 
+Read **[Writing rules](docs/writing-rules.md)** first. It explains how to tell
+tracking from functional parameters, how to write the patterns, and has worked
+examples for every kind of rule.
+
 1. Open a PR against `main` here on GitHub.
-2. **Append** new providers at the end of `data.min.json`. Don't move or
-   reformat existing ones; that keeps upstream syncs conflict-free and lets
-   additions be offered upstream as-is.
-3. Follow the [rules specification](https://docs.clearurls.xyz/latest/specs/rules/).
-4. In the PR, include an example URL with the tracking parameters and the
-   cleaned URL you expect. Say which parameters are functional and must stay.
-5. Keep PRs small: one site per PR.
-6. CI must pass (see "Validation" in the README).
+2. **Append** new providers at the end of `data.min.json`, and new names at the
+   end of an existing list. Don't move or reformat existing lines; that keeps
+   upstream syncs conflict-free and lets additions be offered upstream as-is.
+3. Add test cases to `tests/link-clear-cases.json`: the example URL, the
+   parameters that must be removed and the ones that must stay.
+4. One commit per site, with its test cases in the same commit. Several sites
+   can share a PR.
+5. CI must pass (see "Validation" in the README).
 
 ## Fixing an upstream rule
 
@@ -22,7 +26,14 @@ carry the fix here in the meantime.
 
 ## Syncing upstream
 
-Maintainers: review the weekly "Sync from upstream ClearURLs" PR. Resolve any
-conflicts on the `upstream-sync` branch. Keep upstream's deleted
-infrastructure files (`CNAME`, `.github/workflows/deploy.yml`, funding and
-lockdown config) deleted, then merge with a merge commit.
+Maintainers: review the weekly "Sync from upstream ClearURLs" PR. Its branch
+already holds upstream merged into `main`. If upstream no longer merges
+cleanly, the workflow opens an issue instead; merge `upstream/master` locally,
+resolve the conflicts and open a PR.
+
+Merge sync PRs with **"Create a merge commit"**, never "Squash and merge".
+Squashing drops upstream's commits from our history, so the next sync finds
+the same commits again and reopens the PR.
+
+Keep upstream's deleted infrastructure files (`CNAME`,
+`.github/workflows/deploy.yml`, funding and lockdown config) deleted.
