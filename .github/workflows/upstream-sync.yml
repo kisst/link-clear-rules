@@ -1,8 +1,13 @@
 name: Sync from upstream ClearURLs
 
-# Weekly: if ClearURLs (gitlab.com/ClearURLs/rules) has commits we don't, push
-# them to the `upstream-sync` branch and open (or refresh) a PR into main.
-# Nothing is merged automatically; a maintainer reviews and merges.
+# Weekly: if ClearURLs (gitlab.com/ClearURLs/rules) has commits we don't, merge
+# them into main on the `upstream-sync` branch and open (or refresh) a PR. On a
+# merge conflict, open (or refresh) an issue instead. Nothing is merged into
+# main automatically; a maintainer reviews and merges.
+#
+# The branch holds the merge result, not upstream's raw master: upstream still
+# has workflow files we deleted (deploy.yml), and the workflow token may not
+# push a branch that would add workflows.
 #
 # PRs opened with the workflow token don't trigger other workflows, so this job
 # runs the same validation on the would-be merge result itself and reports it
@@ -16,6 +21,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   sync:
@@ -43,6 +49,7 @@ jobs:
           fi
 
       - name: Trial merge and validate
+        id: merge
         if: steps.fetch.outputs.behind == 'true'
         run: |
           git config user.name "github-actions[bot]"
@@ -56,16 +63,16 @@ jobs:
             fi
           else
             git diff --name-only --diff-filter=U > "$RUNNER_TEMP/validate.txt"
-            echo "⚠️ **Merge conflicts** in the files below; resolve them on this branch before merging." > "$RUNNER_TEMP/status.txt"
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
             git merge --abort
           fi
 
       - name: Open or update PR
-        if: steps.fetch.outputs.behind == 'true'
+        if: steps.fetch.outputs.behind == 'true' && steps.merge.outputs.conflict != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git push --force origin upstream/master:refs/heads/upstream-sync
+          git push --force origin HEAD:refs/heads/upstream-sync
           {
             echo "Automated sync from [ClearURLs/rules](https://gitlab.com/ClearURLs/rules) \`master\`."
             echo
@@ -79,11 +86,37 @@ jobs:
             echo '```'
             tail -n 40 "$RUNNER_TEMP/validate.txt"
             echo '```'
-            echo "Review the rule changes, then merge with a merge commit (not squash) so upstream history is kept."
+            echo "Review the rule changes, then merge (merge commit or fast-forward, not squash) so upstream history is kept."
           } > "$RUNNER_TEMP/body.md"
           if [ "$(gh pr list --head upstream-sync --state open --json number --jq length)" = "0" ]; then
             gh pr create --base main --head upstream-sync \
               --title "Sync from upstream ClearURLs" --body-file "$RUNNER_TEMP/body.md"
           else
             gh pr edit upstream-sync --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+      - name: Open or update conflict issue
+        if: steps.merge.outputs.conflict == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Upstream [ClearURLs/rules](https://gitlab.com/ClearURLs/rules) \`master\` no longer merges cleanly into main."
+            echo
+            echo "### Conflicting files"
+            echo '```'
+            cat "$RUNNER_TEMP/validate.txt"
+            echo '```'
+            echo "### New upstream commits"
+            echo '```'
+            cat "$RUNNER_TEMP/commits.txt"
+            echo '```'
+            echo "Merge \`upstream/master\` into a branch locally, resolve the conflicts, and open a PR."
+          } > "$RUNNER_TEMP/body.md"
+          title="Upstream sync needs a manual merge"
+          number="$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')"
+          if [ -z "$number" ]; then
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
           fi
