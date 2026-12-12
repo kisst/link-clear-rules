@@ -21,6 +21,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install site build dependencies
+        run: npm ci
+
       - name: Validate rules
         run: |
           node build_tools/validateLinkClear.cjs data.min.json
@@ -33,7 +36,7 @@ jobs:
           node build_tools/minifyDataJSON.js public/data.min.json public/data.minify.json
           node build_tools/checkRedirectRules.cjs public/data.min.json public/data.minify.json
           node build_tools/validateLinkClear.cjs public/data.minify.json
-          cp build_tools/index.html public/index.html
+          node build_tools/buildSite.cjs public
           cd public
           sha256sum data.min.json | awk '{print $1}' > rules.min.hash
           sha256sum data.minify.json | awk '{print $1}' > rules.minify.hash
@@ -43,6 +46,29 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+
+  # The site in real browsers. Separate from `build`, so a browser hiccup can
+  # never hold back publishing the rules the app downloads.
+  browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build site
+        run: |
+          npm ci
+          mkdir public
+          cp data.min.json public/data.min.json
+          node build_tools/buildSite.cjs public
+
+      - name: Test in Chromium, Firefox and WebKit
+        run: |
+          npx playwright install --with-deps
+          node --test e2e/site.e2e.mjs
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

@@ -10,6 +10,15 @@ before you open a PR.
 The same format is used for extensions in the Link Clear app, so this guide
 also applies if you keep your own rules there.
 
+<!-- not on the site -->
+On the [rules site](https://kisst.github.io/link-clear-rules/guide.html) you
+can try every test case in this guide on the page, and the
+[playground](https://kisst.github.io/link-clear-rules/) shows what the app
+does with your own links and rules.
+<!-- /not on the site -->
+
+<!-- contents -->
+
 - [How rules are applied](#how-rules-are-applied)
 - [Tracking or functional](#tracking-or-functional)
 - [Anatomy of a provider](#anatomy-of-a-provider)
@@ -18,6 +27,8 @@ also applies if you keep your own rules there.
 - [Pitfalls](#pitfalls)
 - [Testing](#testing)
 - [Submitting](#submitting)
+
+<!-- /contents -->
 
 ## How rules are applied
 
@@ -231,6 +242,14 @@ covers all of them:
 ]
 ```
 
+```json
+{
+  "url": "https://www.temu.com/goods.html?goods_id=601099512345678&_oak_page_source=417&_oak_rec_ext_1=MjU0&refer_page_sn=10032",
+  "strip": ["_oak_page_source", "_oak_rec_ext_1", "refer_page_sn"],
+  "keep": ["goods_id"]
+}
+```
+
 Make a family pattern as narrow as the evidence: `_oak_[a-z0-9_]+` needs the
 prefix, while something like `[a-zA-Z]{4}` (once proposed for Instagram) would
 remove every four-letter parameter, including real ones.
@@ -242,6 +261,14 @@ uses the name for anything else, so it goes into `globalRules`:
 
 ```json
 "(?:%3F)?ttclid"
+```
+
+```json
+{
+  "url": "https://shop.example/product?id=7&ttclid=E.C.P.abc",
+  "strip": ["ttclid"],
+  "keep": ["id"]
+}
 ```
 
 Global rules carry a `(?:%3F)?` prefix by convention. It lets the rule also
@@ -344,6 +371,13 @@ https://www.bing.com/ck/a?!&&p=6e5c...&ptn=3&ver=2&u=a1aHR0cHM6Ly9lbi53aWtpcGVka
 ]
 ```
 
+```json
+{
+  "url": "https://www.bing.com/ck/a?!&&p=6e5c1f2b&ptn=3&ver=2&u=a1aHR0cHM6Ly9lbi53aWtpcGVkaWEub3JnL3dpa2kvVVJM&ntb=1",
+  "redirect": "https://en.wikipedia.org/wiki/URL"
+}
+```
+
 The fields of a rule:
 
 | Field | Meaning |
@@ -363,14 +397,26 @@ skipped and the next one is tried; nothing is ever replaced by a broken link.
 A rule whose `match.regex` is the same string as a `redirections` entry
 replaces that entry.
 
-`replacePattern` can rebuild a destination from parts. A wrapper with
-`?host=shop.example&item=42` could use:
+`replacePattern` can rebuild a destination from parts. A wrapper at
+`go.shop.example` with `?host=shop.example&item=42` could use:
+
+```json
+"go.shop.example": {
+    "urlPattern": "^https?:\\/\\/go\\.shop\\.example\\/",
+    "redirectRules": [
+        {
+            "id": "shop-parts",
+            "match": { "regex": "[?&]host=([a-z0-9.-]+)&item=(\\d+)" },
+            "replacePattern": "https://§1§/item/§2§"
+        }
+    ]
+}
+```
 
 ```json
 {
-    "id": "shop-parts",
-    "match": { "regex": "[?&]host=([a-z0-9.-]+)&item=(\\d+)" },
-    "replacePattern": "https://§1§/item/§2§"
+  "url": "https://go.shop.example/?host=shop.example&item=42&utm_source=ad",
+  "redirect": "https://shop.example/item/42"
 }
 ```
 
@@ -381,14 +427,27 @@ redirect the same way.
 
 ### 8. Raw rules
 
-Use `rawRules` only for tracking that isn't a `name=value` parameter. Amazon
-puts a referral marker in the path:
+Use `rawRules` only for tracking that isn't a `name=value` parameter. Big Fish
+Games marks links with a bare `?pc`, which has no `=`, so no name pattern can
+match it:
 
 ```json
 "rawRules": [
-    "\\/ref=[^/?]*"
+    "\\?pc$"
 ]
 ```
+
+```json
+{
+  "url": "https://www.bigfishgames.com/us/en/games/5941/gardenscapes/?pc",
+  "clean": "https://www.bigfishgames.com/us/en/games/5941/gardenscapes/"
+}
+```
+
+Raw rules run after the parameters are removed, so check that one still has
+something to match. Amazon has the raw rule `\\/ref=[^/?]*` for `/ref=...` in
+the path, but its `ref_?` name pattern removes that segment first (see
+[Pitfalls](#pitfalls)); the raw rule never applies in the app.
 
 Raw rules can't touch the `#fragment` in the app, so a fragment rule (such as
 upstream's `#lead.*` for pantip.com) has no effect there.
@@ -415,8 +474,7 @@ domains a person would never want to visit.
 - **Missing anchor.** A `urlPattern` without `^https?:` can match a site's
   name inside another site's URL (`?redirect=https://example.com`).
 - **Case.** Names are case-sensitive in the app (see
-  [Writing patterns](#writing-patterns)). CI's test currently compares names
-  case-insensitively, so it won't catch a case mistake. Copy names from real
+  [Writing patterns](#writing-patterns)), and in CI. Copy names from real
   URLs.
 - **Reformatting.** Don't re-indent or reorder `data.min.json`; append
   instead. A reformatted file conflicts with every upstream sync.
@@ -427,8 +485,8 @@ Every change adds at least one case to `tests/link-clear-cases.json`:
 
 ```json
 {
-  "url": "https://example.com/item?id=7&tracker=abc",
-  "strip": ["tracker"],
+  "url": "https://example.com/item?id=7&utm_source=newsletter",
+  "strip": ["utm_source"],
   "keep": ["id"]
 }
 ```
@@ -438,8 +496,18 @@ Every change adds at least one case to `tests/link-clear-cases.json`:
   (ids, variants, timestamps).
 - `redirect`: instead of `strip`/`keep`, the decoded destination the URL must
   redirect to, or `null` if it must not redirect.
+- `clean`: the exact cleaned link, for what `strip`/`keep` can't express,
+  such as a raw rule changing the path.
 
 Use real URLs from the report, with personal ids replaced by made-up values.
+
+The quickest way to get a rule right is the
+[playground](https://kisst.github.io/link-clear-rules/). Paste your provider
+and some links, and it shows what the app does with each link and which rule
+does it. "Load a rule" starts from a published provider and brings the links
+that test it. The address of the page holds your rules and links, so you can
+send it to someone and work on a rule together. "Copy as test cases" writes
+the cases for the links you tried.
 
 Run the same checks as CI. Node isn't needed on your machine; Docker is
 enough:
@@ -451,8 +519,10 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/app -w /app node:
 
 The validator checks that the file parses, has a plausible number of
 providers, still has the long-standing providers, and that every pattern
-compiles. The tests run every case in `tests/link-clear-cases.json` plus
-upstream's own tests.
+compiles. The tests run every case in `tests/link-clear-cases.json` and every
+test case in this guide, plus upstream's own tests. They clean links with
+`site/assets/engine.js`, the app's algorithm in JavaScript, which the
+playground uses too.
 
 To try a rule in the app before it is published, paste just your provider
 into Link Clear as a local extension (Settings → Rules → Add local rules) and

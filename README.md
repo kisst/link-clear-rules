@@ -24,6 +24,13 @@ Published to GitHub Pages by CI, only after validation passes:
 Link Clear bundles a copy of the minified build and, when the user taps "Update
 rules now", downloads `data.minify.json` from the URL above.
 
+The same site has a [playground](https://kisst.github.io/link-clear-rules/)
+that shows what the app does with a link and which rule does it, for the
+published rules and for rules you paste in, and the
+[writing guide](https://kisst.github.io/link-clear-rules/guide.html) with test
+cases you can try on the page. Both work in the browser; the links you enter
+are not sent anywhere.
+
 ## How this repo relates to ClearURLs
 
 - **Upstream:** `gitlab.com/ClearURLs/rules`, branch `master`. Our default
@@ -39,9 +46,14 @@ rules now", downloads `data.minify.json` from the URL above.
   upstream. When upstream ships an equivalent provider, we drop ours in the
   sync PR.
 - **Files changed from upstream:** this README, `CONTRIBUTING.md`,
-  `docs/writing-rules.md`, the GitHub workflows,
-  `build_tools/validateLinkClear.cjs` / `build_tools/index.html`, and
-  `tests/link-clear-cases.*`.
+  `docs/writing-rules.md`, the GitHub workflows, `.gitignore`, `package.json`
+  and its lock file, `site/`, `build_tools/validateLinkClear.cjs`,
+  `build_tools/buildSite.cjs`, `build_tools/docExamples.cjs`,
+  `build_tools/siteExamples.cjs`, `build_tools/loadRedirectCompiler.cjs` (the
+  site loader), the tests `tests/link-clear-cases.*`,
+  `tests/engine.test.cjs`, `tests/docs-examples.test.cjs`,
+  `tests/site-examples.test.cjs` and `tests/share-links.test.cjs`, and the
+  browser tests in `e2e/`.
   Upstream's `CNAME`, GitHub Pages deploy workflow, funding and lockdown
   config were removed because they belong to upstream's own infrastructure.
 
@@ -74,8 +86,11 @@ Additions so far:
 
 ## Writing rules
 
-See [docs/writing-rules.md](docs/writing-rules.md) for how to decide what to
-remove, how to write the patterns, worked examples and how to test a rule.
+See [docs/writing-rules.md](docs/writing-rules.md) (also on the
+[site](https://kisst.github.io/link-clear-rules/guide.html), where the test
+cases can be tried) for how to decide what to remove, how to write the
+patterns, worked examples and how to test a rule. Try a rule in the
+[playground](https://kisst.github.io/link-clear-rules/) before opening a PR.
 
 ## Validation
 
@@ -91,13 +106,28 @@ upstream's own tests. It requires:
 
 `tests/link-clear-cases.test.cjs` then checks every example URL in
 `tests/link-clear-cases.json`: the parameters each rule must remove and keep,
-and the redirect targets.
+and the redirect targets. `tests/docs-examples.test.cjs` does the same for
+every test case in the writing guide. Both clean links with
+`site/assets/engine.js`, the app's cleaning algorithm in JavaScript (the
+playground's too), with redirects resolved by the ClearURLs add-on's vendored
+code.
 
 Run it locally with Node 20 (for example in Docker):
 
 ```bash
 node build_tools/validateLinkClear.cjs data.min.json
 node --test tests/*.test.cjs
+```
+
+To build the site into `public/` and test it in Chromium, Firefox and WebKit
+(CI does this in its `browsers` job):
+
+```bash
+npm ci
+mkdir -p public && cp data.min.json public/
+node build_tools/buildSite.cjs public
+npx playwright install --with-deps
+node --test e2e/site.e2e.mjs
 ```
 
 ## License and credits

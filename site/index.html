@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link Clear rules</title>
+<meta name="description" content="See how Link Clear cleans a link and which rule does it, and try rules of your own.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+{{header:playground}}
+<main class="wrap">
+  <div class="intro">
+    <p>See how <a href="https://f-droid.org/packages/app.linkclear/">Link Clear</a> cleans a link and which rule does it.
+      Add rules of your own to try a change.</p>
+    <button type="button" id="share" class="primary">Copy share link</button>
+  </div>
+
+  <div class="work">
+    <section class="links">
+      <div class="head">
+        <h2><label for="links">Links</label></h2>
+        <span class="hint">One per line</span>
+      </div>
+      <textarea id="links" rows="4" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    </section>
+
+    <section class="rules">
+      <div class="head">
+        <h2><label for="rules">Your rules</label></h2>
+        <select id="load" aria-label="Load a published rule into the editor">
+          <option value="">Load a rule…</option>
+        </select>
+      </div>
+      <textarea id="rules" rows="3" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
+        placeholder="Optional. Paste a provider here, or load one to change it."></textarea>
+      <div id="rules-status" class="status" role="status"></div>
+      <label class="check"><input type="checkbox" id="defaults" checked> <span id="defaults-label">Apply Link Clear rules</span></label>
+      <p class="hint">Your rules are added to Link Clear rules the way the app adds an extension: a provider with the
+        same name replaces the published one. <a href="guide.html#anatomy-of-a-provider">Rule format</a></p>
+    </section>
+
+    <section class="results">
+      <div class="head">
+        <h2>Result</h2>
+        <button type="button" id="copy-cases" class="quiet" title="In the format of tests/link-clear-cases.json" hidden>Copy as test cases</button>
+      </div>
+      <div id="results"><p class="hint">Loading the rules…</p></div>
+    </section>
+  </div>
+</main>
+{{footer}}
+<script src="assets/redirect.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/view.js"></script>
+<script src="assets/playground.js"></script>
+</body>
+</html>

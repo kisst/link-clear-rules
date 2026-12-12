@@ -1,0 +1,551 @@
+/* Link Clear rules — SPDX-License-Identifier: LGPL-3.0-or-later */
+/*
+ * Plain tool pages in the Link Clear app's colours (its green on near-white
+ * or near-black), system fonts for text and monospace for links and rules.
+ * Only inputs have boxes; everything else is set off by space and thin rules.
+ */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --ink: #18211c;
+  --muted: #5a6860;
+  --line: #d3dbd6;
+  --field: #f3f6f4; /* code and other fixed text */
+  --edge: #a9b6ae; /* the border of something you can type in */
+  --green: #218a5e; /* the app's primary colour (ui/theme/Theme.kt) */
+  --link: #176f4a;
+  --on-green: #ffffff;
+  --dest: #d9f0e3; /* where a redirect link holds its destination */
+  --gone: #a8261d; /* removed text */
+  --gone-bg: #fbe8e6;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --label: 4.75rem; /* width of the "Link" / "Cleaned" labels */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111513;
+    --ink: #e3e8e4;
+    --muted: #95a39b;
+    --line: #2c3631;
+    --field: #181e1b;
+    --edge: #4a5850;
+    --green: #4fc48c; /* the app's primary colour in its dark theme */
+    --link: #6ad0a0;
+    --on-green: #06271a;
+    --dest: #1c3b2b;
+    --gone: #ffb4ab;
+    --gone-bg: #45201c;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--sans);
+  /* A long word (a written-out URL, a pattern) wraps instead of widening the page. */
+  overflow-wrap: break-word;
+}
+a {
+  color: var(--link);
+  text-underline-offset: 2px;
+}
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+code,
+pre,
+textarea,
+.url {
+  font-family: var(--mono);
+}
+code {
+  font-size: 0.875em;
+  background: var(--field);
+  padding: 1px 4px;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+.wrap {
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+/* ---- Header and footer ---- */
+.site-header {
+  border-bottom: 1px solid var(--line);
+}
+.site-header .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 28px;
+  padding-block: 10px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+.brand img {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+.site-header nav {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  font-size: 15px;
+}
+.site-header nav a {
+  padding-block: 5px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.site-header nav a:hover {
+  text-decoration: underline;
+}
+.site-header nav a[aria-current='page'] {
+  font-weight: 650;
+  box-shadow: inset 0 -2px 0 var(--green);
+}
+.site-header nav .elsewhere {
+  display: flex;
+  gap: 0 22px;
+  margin-left: auto;
+}
+.site-footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.site-footer .wrap {
+  padding-block: 16px 28px;
+}
+.site-footer p {
+  margin: 0 0 4px;
+}
+
+/* ---- Controls ---- */
+button,
+select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 5px 12px;
+}
+button {
+  cursor: pointer;
+}
+button:hover,
+select:hover {
+  border-color: var(--ink);
+}
+button.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+  font-weight: 600;
+}
+button.quiet {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+select {
+  max-width: 100%;
+}
+textarea,
+input[type='text'] {
+  display: block;
+  width: 100%;
+  font: 13.5px/1.55 var(--mono);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 9px 12px;
+}
+textarea {
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+textarea::placeholder {
+  font-family: var(--sans);
+  color: var(--muted);
+  white-space: normal;
+}
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* ---- Playground ---- */
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-block: 22px 20px;
+}
+.intro p {
+  margin: 0;
+  max-width: 44rem;
+}
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-bottom: 56px;
+}
+.work > section {
+  min-width: 0;
+}
+/* On a narrow screen the result follows the links; the rules come last. */
+.work > .links {
+  order: 1;
+}
+.work > .results {
+  order: 2;
+}
+.work > .rules {
+  order: 3;
+}
+@media (min-width: 60rem) {
+  .work {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'links results' 'rules results';
+    column-gap: 48px;
+  }
+  .work > .links {
+    grid-area: links;
+  }
+  .work > .rules {
+    grid-area: rules;
+  }
+  .work > .results {
+    grid-area: results;
+  }
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 7px;
+}
+.head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.rules .status {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.rules .status:empty {
+  display: none;
+}
+.rules .status ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+.bad {
+  color: var(--gone);
+}
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-block: 12px 8px;
+  font-size: 15px;
+}
+.check input {
+  margin: 0;
+  accent-color: var(--green);
+}
+
+/* ---- One cleaned link (playground and guide) ---- */
+.result {
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+.result:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.row {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: baseline;
+  margin-bottom: 3px;
+}
+.label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.url {
+  font-size: 13.5px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+.row.clean .url {
+  font-weight: 650;
+}
+del.gone {
+  color: var(--gone);
+  background: var(--gone-bg);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  border-radius: 2px;
+}
+mark.dest {
+  color: inherit;
+  background: var(--dest);
+  border-radius: 2px;
+}
+.unchanged {
+  color: var(--muted);
+  font-size: 14px;
+}
+button.copy {
+  font-size: 12.5px;
+  padding: 1px 8px;
+}
+.steps,
+.matching,
+.problem {
+  margin: 0;
+  padding-left: calc(var(--label) + 10px);
+}
+.steps {
+  list-style: none;
+  margin-top: 9px;
+  font-size: 13.5px;
+}
+/* What happened, and where that rule is written: side by side when there is
+   room for both, one under the other when there isn't. */
+.steps li {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  padding-block: 2px;
+}
+.steps li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.steps .what {
+  flex: 1 1 15rem;
+}
+.steps .source {
+  flex: 1 1 13rem;
+  color: var(--muted);
+}
+.steps li.long .source {
+  flex-basis: 100%;
+}
+.steps .failed .what {
+  color: var(--gone);
+}
+.matching {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.problem {
+  margin-top: 8px;
+  color: var(--gone);
+  font-size: 14px;
+}
+
+/* ---- Guide ---- */
+.doc {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 44rem);
+  column-gap: 56px;
+  padding-block: 30px 64px;
+}
+.toc {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  font-size: 14px;
+}
+.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toc a {
+  display: block;
+  padding: 3px 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+.toc a:hover {
+  color: var(--ink);
+}
+.toc li.sub a {
+  padding-left: 14px;
+}
+.prose {
+  min-width: 0;
+}
+.prose h1 {
+  margin: 0 0 16px;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.prose h2 {
+  margin: 2.5em 0 0.6em;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+.prose h3 {
+  margin: 2em 0 0.5em;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.prose pre {
+  margin: 1em 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--field);
+  border-radius: 4px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.prose th,
+.prose td {
+  padding: 6px 16px 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.prose li {
+  margin-block: 0.25em;
+}
+.key {
+  color: var(--link);
+}
+.try {
+  margin: -0.25em 0 1.75em;
+}
+.try-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.try-head label {
+  font-weight: 650;
+}
+.try .result {
+  padding-block: 10px 0;
+  border-top: 0;
+}
+.try + .try {
+  margin-top: -0.75em;
+}
+.open-in {
+  margin: -0.5em 0 1.5em;
+  font-size: 14px;
+}
+
+/* The guide's own list of sections is for narrow screens, where there is no sidebar. */
+.prose .contents {
+  display: none;
+}
+@media (max-width: 60rem) {
+  .doc {
+    display: block;
+  }
+  .toc {
+    display: none;
+  }
+  .prose .contents {
+    display: block;
+  }
+}
+@media (max-width: 40rem) {
+  /* 16px inputs keep iOS from zooming the page on focus. */
+  textarea,
+  input[type='text'],
+  select {
+    font-size: 16px;
+  }
+  .wrap {
+    padding-inline: 16px;
+  }
+  /* The footer has these two links as well. */
+  .site-header nav .elsewhere {
+    display: none;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .row .label {
+    grid-column: 1 / -1;
+  }
+  .steps,
+  .matching,
+  .problem {
+    padding-left: 0;
+  }
+  .steps li {
+    padding-block: 4px;
+  }
+}
