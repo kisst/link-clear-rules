@@ -284,8 +284,9 @@ for (const name of (process.env.ENGINES || 'chromium,firefox,webkit').split(',')
       const rules = JSON.parse(await value(page, '#rules'));
       assert.deepEqual(Object.keys(rules.providers), ['instagram'], 'the editor shows the rule that cleans the link');
       assert.ok(rules.providers.instagram.redirections.length > 0);
-      assert.equal(await page.locator('#rules-status').textContent(), '1 provider applied.');
-      assert.deepEqual(await cleaned(page), ['https://example.com/page']);
+      // The status and the result appear once the playground has loaded the published rules.
+      await eventually(async () => assert.equal(await page.locator('#rules-status').textContent(), '1 provider applied.'));
+      await eventually(async () => assert.deepEqual(await cleaned(page), ['https://example.com/page']));
     });
 
     await t.test('the guide: a providers block opens in the playground with its links', async () => {
