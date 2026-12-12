@@ -290,5 +290,33 @@
     "strip": [
       "trk"
     ]
+  },
+  {
+    "url": "https://www.bing.com/ck/a?!&&p=6e5c1f2b0d3a4f5bJmltdHM9MTcwMDAwMDAwMA&ptn=3&ver=2&hsh=4&fclid=1a2b3c4d-0000-1111-2222-333344445555&u=a1aHR0cHM6Ly9lbi53aWtpcGVkaWEub3JnL3dpa2kvVVJM&ntb=1",
+    "redirect": "https://en.wikipedia.org/wiki/URL"
+  },
+  {
+    "url": "https://bing.com/ck/a?u=a1aHR0cHM6Ly93d3cuZXhhbXBsZS5jb20vbmV3cy9hcnRpY2xlP2lkPTQy",
+    "redirect": "https://www.example.com/news/article?id=42"
+  },
+  {
+    "url": "https://www.bing.com/ck/a?!&&p=abc&u=a1aHR0cHM6&ntb=1",
+    "redirect": null
+  },
+  {
+    "url": "https://www.bing.com/ck/a?u=a1amF2YXNjcmlwdDphbGVydCgxKQ",
+    "redirect": null
+  },
+  {
+    "url": "https://eur02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.example.com%2Fnews%2Farticle%3Fid%3D42&data=05%7C02%7C%7Cabc%7C0%7C0%7C638000000000000000%7CUnknown&sdata=AbC%2Bdef%3D&reserved=0",
+    "redirect": "https://www.example.com/news/article?id=42"
+  },
+  {
+    "url": "https://nam12.safelinks.protection.outlook.com/?data=05%7C02&url=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FURL&reserved=0",
+    "redirect": "https://en.wikipedia.org/wiki/URL"
+  },
+  {
+    "url": "https://eur02.safelinks.protection.outlook.com/?url=javascript%3Aalert(1)&reserved=0",
+    "redirect": null
   }
 ]

@@ -27,9 +27,12 @@ the app cleans a URL:
 1. **Pick providers.** Every provider whose `urlPattern` matches the URL, and
    none of whose `exceptions` match, applies. `globalRules` matches every URL,
    so it always applies together with any site provider.
-2. **Follow redirections.** If one of those providers has a `redirections`
-   pattern that matches, the URL is replaced by the pattern's first capture
-   group, URL-decoded, and step 1 starts again on the new URL. At most 5 hops.
+2. **Follow redirects.** If one of those providers has a `redirectRules`
+   entry or a `redirections` pattern that matches and yields a valid
+   destination, the URL is replaced by that destination and step 1 starts
+   again on the new URL. At most 5 hops. A destination is only ever an
+   http(s) URL with a host; anything else is ignored and the next rule is
+   tried.
 3. **Strip parameters.** Every name pattern in `rules` and
    `referralMarketing` of the applicable providers is removed, as
    `name=value`, from the URL. The `#fragment` is set aside first and put back
@@ -103,7 +106,8 @@ This is the Threads provider in full:
 | `referralMarketing` | Parameter names for affiliate or referral codes | Always removed, exactly like `rules` (the browser add-on lets users keep them) |
 | `rawRules` | Patterns deleted from the URL as-is | Case-insensitive. Never sees the `#fragment`. |
 | `exceptions` | Patterns for URLs where this provider must not apply | Searched anywhere, case-insensitive |
-| `redirections` | Patterns whose first capture group is the real destination | Group 1 is URL-decoded; up to 5 hops |
+| `redirections` | Patterns whose first capture group is the real destination | Group 1 is percent-decoded until it stops changing; up to 5 hops |
+| `redirectRules` | Declared redirects: a pattern, decoding steps and a template | Tried before `redirections`; see [example 7](#7-an-encoded-destination) |
 | `completeProvider` | `true` for domains that only exist to track (ad servers) | The link is flagged with a warning, not blocked; it is still cleaned |
 | `forceRedirection` | Browser add-on only | Ignored |
 
@@ -311,7 +315,71 @@ not be followed:
 }
 ```
 
-### 7. Raw rules
+### 7. An encoded destination
+
+A `redirections` pattern only works when the destination is in the link as a
+(percent-encoded) URL: group 1 is percent-decoded until it stops changing,
+then used if it is an http(s) URL or a host path such as
+`example.com/page`, which gets `http://`.
+
+When the destination is encoded some other way, use `redirectRules`, the
+ClearURLs add-on's declared redirects. Bing's click tracking puts it in `u`
+as `a1` followed by the URL in base64url:
+
+```text
+https://www.bing.com/ck/a?!&&p=6e5c...&ptn=3&ver=2&u=a1aHR0cHM6Ly9lbi53aWtpcGVkaWEub3JnL3dpa2kvVVJM&ntb=1
+```
+
+```json
+"redirectRules": [
+    {
+        "id": "bing-click",
+        "match": {
+            "regex": "^https?:\\/\\/(?:www\\.)?bing\\.com\\/ck\\/a\\?(?:[^#]*?&)?u=a1([A-Za-z0-9_-]+)"
+        },
+        "preprocessors": [
+            { "type": "base64UrlDecode", "inputs": [1] }
+        ]
+    }
+]
+```
+
+The fields of a rule:
+
+| Field | Meaning |
+|-------|---------|
+| `id` | Unique within the provider; lowercase letters, digits, `_` and `-` |
+| `match.regex` | Searched in the URL; its capture groups are numbered from 1 |
+| `match.caseSensitive` | Default `true`. Set `false` to ignore case, as `redirections` always do |
+| `preprocessors` | Steps run in order, each `{ "type": ..., "inputs": [1] }`; `inputs` lists capture numbers, or is `"all"` |
+| `type` | `urlDecode`, `formDecode` (`+` is a space), `base64Decode`, `base64UrlDecode`, `urlEncode` or `base64Encode` |
+| `replacePattern` | The destination, with `§1§`, `§2§`... for the processed captures. Default `§1§` |
+| `defaultScheme` | `"http"` or `"https"` to add to a destination without one, like `example.com/page`. Without it such a destination is rejected |
+
+Each step decodes exactly one layer, so a destination that is
+percent-encoded twice needs two `urlDecode` steps. If a step fails (invalid
+base64, malformed `%` escape) or the result isn't an http(s) URL, the rule is
+skipped and the next one is tried; nothing is ever replaced by a broken link.
+A rule whose `match.regex` is the same string as a `redirections` entry
+replaces that entry.
+
+`replacePattern` can rebuild a destination from parts. A wrapper with
+`?host=shop.example&item=42` could use:
+
+```json
+{
+    "id": "shop-parts",
+    "match": { "regex": "[?&]host=([a-z0-9.-]+)&item=(\\d+)" },
+    "replacePattern": "https://§1§/item/§2§"
+}
+```
+
+`redirectRules` is checked in CI with the add-on's own compiler
+(`build_tools/checkRedirectRules.cjs`), and the test cases use the add-on's
+decoder, so a case passes only if the browser add-on would follow the
+redirect the same way.
+
+### 8. Raw rules
 
 Use `rawRules` only for tracking that isn't a `name=value` parameter. Amazon
 puts a referral marker in the path:
@@ -325,7 +393,7 @@ puts a referral marker in the path:
 Raw rules can't touch the `#fragment` in the app, so a fragment rule (such as
 upstream's `#lead.*` for pantip.com) has no effect there.
 
-### 8. A tracking-only domain
+### 9. A tracking-only domain
 
 `completeProvider: true` marks a domain that exists only to track or serve
 ads, such as `googlesyndication`. The browser add-on blocks these requests;
