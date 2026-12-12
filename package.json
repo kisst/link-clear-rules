@@ -1,0 +1,15 @@
+{
+  "name": "link-clear-rules-site",
+  "private": true,
+  "description": "Builds the GitHub Pages site: the rules, the writing guide and the playground.",
+  "license": "LGPL-3.0-or-later",
+  "scripts": {
+    "build": "node build_tools/buildSite.cjs public",
+    "test": "node --test tests/",
+    "test:browsers": "node --test e2e/site.e2e.mjs"
+  },
+  "devDependencies": {
+    "marked": "15.0.12",
+    "playwright": "1.66.0"
+  }
+}

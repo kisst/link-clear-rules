@@ -318,5 +318,87 @@
   {
     "url": "https://eur02.safelinks.protection.outlook.com/?url=javascript%3Aalert(1)&reserved=0",
     "redirect": null
+  },
+  {
+    "url": "https://www.amazon.com/dp/B08N5WRWNW/ref=sr_1_1?keywords=x&qid=123&sr=8-1",
+    "clean": "https://www.amazon.com/dp/B08N5WRWNW"
+  },
+  {
+    "url": "https://www.amazon.de/gp/product/B08N5WRWNW/?th=1&psc=1&pd_rd_w=abc&pf_rd_p=def&content-id=amzn1",
+    "strip": [
+      "th",
+      "pd_rd_w",
+      "pf_rd_p",
+      "content-id"
+    ],
+    "keep": [
+      "psc"
+    ]
+  },
+  {
+    "url": "https://www.google.com/search?q=link+clear&ei=abc123&ved=0ahUKEwi&uact=5&oq=link&gs_lcp=xyz",
+    "strip": [
+      "ei",
+      "ved",
+      "uact",
+      "oq",
+      "gs_lcp"
+    ],
+    "keep": [
+      "q"
+    ]
+  },
+  {
+    "url": "https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fpage%3Fid%3D1&sa=D&source=docs&ust=1700000000&usg=AOvVaw0",
+    "redirect": "https://example.com/page?id=1"
+  },
+  {
+    "url": "https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2Fp%3Fid%3D1%26fbclid%3DIwAR0abc&h=AT0abc",
+    "clean": "https://example.com/p?id=1"
+  },
+  {
+    "url": "https://www.facebook.com/someone/posts/123?__cft__[0]=AZW&__tn__=%2CO%2CP-R&mibextid=abc",
+    "clean": "https://www.facebook.com/someone/posts/123"
+  },
+  {
+    "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc123def456&context=spotify%3Aplaylist%3A37i9",
+    "strip": [
+      "si"
+    ],
+    "keep": [
+      "context"
+    ]
+  },
+  {
+    "url": "https://www.reddit.com/r/android/comments/abc123/title/?utm_source=share&utm_medium=android_app&share_id=xyz",
+    "strip": [
+      "utm_source",
+      "utm_medium",
+      "share_id"
+    ]
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&feature=youtu.be&pp=ygUJ&si=AbC",
+    "strip": [
+      "feature",
+      "pp",
+      "si"
+    ],
+    "keep": [
+      "v"
+    ]
+  },
+  {
+    "url": "https://www.netflix.com/title/80100172?trackId=255824129&tctx=0%2C0",
+    "strip": [
+      "trackId",
+      "tctx"
+    ]
+  },
+  {
+    "url": "https://medium.com/@someone/post-abc123?source=email-abc-digest",
+    "strip": [
+      "source"
+    ]
   }
 ]

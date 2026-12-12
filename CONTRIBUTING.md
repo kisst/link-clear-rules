@@ -13,7 +13,9 @@ examples for every kind of rule.
    end of an existing list. Don't move or reformat existing lines; that keeps
    upstream syncs conflict-free and lets additions be offered upstream as-is.
 3. Add test cases to `tests/link-clear-cases.json`: the example URL, the
-   parameters that must be removed and the ones that must stay.
+   parameters that must be removed and the ones that must stay. Try the rule
+   in the [playground](https://kisst.github.io/link-clear-rules/) first; its
+   "Copy as test cases" button writes the cases for you.
 4. One commit per site, with its test cases in the same commit. Several sites
    can share a PR.
 5. CI must pass (see "Validation" in the README).

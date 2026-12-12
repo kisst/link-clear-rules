@@ -23,10 +23,51 @@ function evaluateCompiler(artifact, filename) {
   return compiler;
 }
 
-function loadRedirectCompiler() {
+function readVerifiedArtifact() {
   const artifact = readFileSync(artifactPath);
   verifyDigest(artifact, readFileSync(digestPath, 'utf8').trim(), artifactPath);
-  return evaluateCompiler(artifact, artifactPath);
+  return artifact;
+}
+
+function loadRedirectCompiler() {
+  return evaluateCompiler(readVerifiedArtifact(), artifactPath);
+}
+
+// The add-on's bundle only exports its two entry points. The playground also
+// shows each decoding step, so this exposes the operations and target checks
+// the bundle already contains, as the global `ClearUrlsRedirect`. The code
+// itself is unchanged; only the first and last lines are rewritten.
+const BUNDLE_HEAD = 'const { decodeRedirectTarget, compileDeclaredRedirect } = (() => {';
+const BUNDLE_TAIL = '    return modules.get("decodeRedirectTarget");\n})();';
+const EXPOSED_TAIL = `    const declared = modules.get("redirect/declared");
+    return Object.freeze(Object.assign({}, modules.get("decodeRedirectTarget"), {
+        getRedirectOperation: declared.getRedirectOperation,
+        validateDeclaredTarget: declared.validateDeclaredTarget,
+        isValidRedirectInput: modules.get("redirect/url").isValidRedirectInput,
+    }));
+})();`;
+
+function replaceOnce(text, search, replacement) {
+  const at = text.indexOf(search);
+  if (at < 0 || text.indexOf(search, at + 1) >= 0) {
+    throw new Error(`Redirect compiler layout changed; expected exactly one ${JSON.stringify(search.split('\n')[0])}`);
+  }
+  return text.slice(0, at) + replacement + text.slice(at + search.length);
+}
+
+/** The vendored bundle as a browser script defining `var ClearUrlsRedirect`. */
+function redirectBrowserScript() {
+  const text = readVerifiedArtifact().toString('utf8');
+  return replaceOnce(replaceOnce(text, BUNDLE_HEAD, 'var ClearUrlsRedirect = (() => {'), BUNDLE_TAIL, EXPOSED_TAIL);
+}
+
+/** The same module the browser gets, for tests. */
+function loadRedirectModule() {
+  return runInNewContext(
+    redirectBrowserScript() + '\n;ClearUrlsRedirect',
+    { URL, atob, btoa, TextEncoder, TextDecoder },
+    { filename: artifactPath },
+  );
 }
 
 function syncRedirectCompiler(addon) {
@@ -51,4 +92,4 @@ if (require.main === module) {
   syncRedirectCompiler(path.resolve(checkout));
 }
 
-module.exports = { loadRedirectCompiler };
+module.exports = { loadRedirectCompiler, loadRedirectModule, redirectBrowserScript };
