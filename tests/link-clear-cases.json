@@ -277,5 +277,18 @@
     "keep": [
       "gh_jid"
     ]
+  },
+  {
+    "url": "https://www.linkedin.com/flagship-web/jobs/search-results/?trk=abc&keywords=kotlin",
+    "keep": [
+      "trk",
+      "keywords"
+    ]
+  },
+  {
+    "url": "https://www.linkedin.com/jobs/view/1?trk=abc",
+    "strip": [
+      "trk"
+    ]
   }
 ]
