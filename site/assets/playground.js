@@ -48,6 +48,7 @@
   let linksEdited = false;
   let shareable = true;
   let syncing = 0;
+  let loadListFor = null; // the matching providers the "Load a rule" list was last built for
 
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const debounce = (fn, ms) => {
@@ -64,7 +65,13 @@
 
   /** The visitor's rules if the app would accept them, and what to say about them. */
   function ownRules() {
-    if (!el.rules.value.trim()) return { providers: null, status: '' };
+    if (!el.rules.value.trim()) {
+      // An empty editor must not look like "no rules": say what cleans the links.
+      const status = el.defaults.checked
+        ? 'No rules of your own: the links are cleaned with Link Clear rules only. To see or change one of them, load it above.'
+        : 'No rules are applied. Write some here, or apply Link Clear rules.';
+      return { providers: null, status };
+    }
     let providers;
     try {
       providers = engine.parseRuleText(el.rules.value);
@@ -123,11 +130,13 @@
       .map((l) => l.trim())
       .filter(Boolean);
     results = links.slice(0, MAX_LINKS).map((link) => engine.clean(compiled, link));
-    let html = results.map(view.renderResult).join('');
+    const yours = (own.providers || []).map((p) => ({ name: p.name, urlPattern: p.urlPattern }));
+    let html = results.map((result) => view.renderResult(result, yours)).join('');
     if (links.length === 0) html = '<p class="hint">Paste a link to see what Link Clear does with it.</p>';
     if (links.length > MAX_LINKS) html += `<p class="hint">Only the first ${MAX_LINKS} links are shown.</p>`;
     el.results.innerHTML = html;
     el.copyCases.hidden = results.length === 0;
+    if (published) fillLoadList();
   }
 
   // ---------------------------------------------------------------------------
@@ -177,7 +186,23 @@
   // Loading a published rule, with its test links
   // ---------------------------------------------------------------------------
 
+  /** The published providers that match the links on the page, site providers first. */
+  function matchingProviders() {
+    const names = [];
+    for (const result of results) {
+      const t = result.trace;
+      for (const name of [...t.hops.flatMap((hop) => hop.applied), ...(t.stage ? t.stage.applied : [])]) {
+        if (name in published.json.providers && !names.includes(name)) names.push(name);
+      }
+    }
+    return [...names.filter((n) => n !== 'globalRules'), ...names.filter((n) => n === 'globalRules')].slice(0, 12);
+  }
+
+  /** The "Load a rule" list: the rules behind the current results first, then all of them. */
   function fillLoadList() {
+    const matching = matchingProviders();
+    if (loadListFor === matching.join('\n')) return;
+    loadListFor = matching.join('\n');
     const byName = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' });
     const names = published.providers.map((p) => p.name).sort(byName);
     const option = (name) => `<option value="${view.esc(name)}">${view.esc(name)}</option>`;
@@ -186,6 +211,7 @@
     el.load.innerHTML =
       '<option value="">Load a rule…</option>' +
       `<option value="${TEMPLATE}">A new provider (template)</option>` +
+      (matching.length ? `<optgroup label="Link Clear rules that match your links">${matching.map(option).join('')}</optgroup>` : '') +
       (tested.length ? `<optgroup label="Link Clear rules with test links">${tested.map(option).join('')}</optgroup>` : '') +
       `<optgroup label="${tested.length ? 'Other Link Clear rules' : 'Link Clear rules'}">${others.map(option).join('')}</optgroup>`;
   }
@@ -275,7 +301,6 @@
     } catch (_) {
       // Without the list, rules still load; they just bring no test links.
     }
-    if (published) fillLoadList();
     update();
     if (address.kind === 'load') load(address.name);
     if (address.kind === 'damaged') {

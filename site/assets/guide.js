@@ -4,6 +4,9 @@
  * link in a field you can change and what the app does with it, worked out in
  * the browser with the published rules (plus the providers block above the
  * case, if it has one). The build marks the places; see buildSite.cjs.
+ *
+ * "Open in the playground" takes the link there together with the rule the
+ * example is about: the providers that act on the link.
  */
 (async function () {
   'use strict';
@@ -39,6 +42,20 @@
     return compiledBy.get(key);
   }
 
+  /**
+   * The rules to show in the playground for a result: the providers that had
+   * a part in it, as published or as the example's own block defines them.
+   */
+  function rulesBehind(result, exampleRules) {
+    const providers = {};
+    for (const name of engine.actingProviders(result.trace)) {
+      const provider = exampleRules?.providers[name] ?? published.json.providers[name];
+      if (provider) providers[name] = provider;
+    }
+    for (const [name, provider] of Object.entries(exampleRules?.providers ?? {})) providers[name] ??= provider;
+    return Object.keys(providers).length ? { providers } : null;
+  }
+
   boxes.forEach((box, i) => {
     const rules = box.dataset.rules ? JSON.parse(box.dataset.rules) : null;
     const compiled = compiledWith(rules);
@@ -50,10 +67,15 @@
     const input = box.querySelector('input');
     const result = box.querySelector('.try-result');
     const open = box.querySelector('a');
+    let turn = 0;
     const show = () => {
       const link = input.value.trim();
-      result.innerHTML = link ? view.renderResult(engine.clean(compiled, link)) : '';
-      view.playgroundLink(rulesText(rules), link).then((href) => (open.href = href));
+      const cleaned = link ? engine.clean(compiled, link) : null;
+      result.innerHTML = cleaned ? view.renderResult(cleaned) : '';
+      const mine = ++turn;
+      view.playgroundLink(rulesText(cleaned ? rulesBehind(cleaned, rules) : rules), link).then((href) => {
+        if (mine === turn) open.href = href; // an older answer must not overwrite a newer one
+      });
     };
     input.value = JSON.parse(box.dataset.case).url;
     input.addEventListener('input', show);

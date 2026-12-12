@@ -215,6 +215,14 @@ textarea::placeholder {
   color: var(--muted);
   font-size: 13.5px;
 }
+.hint + .hint {
+  margin-top: 6px;
+}
+/* The way out to regex101, beside a pattern. */
+a.regex101 {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
 
 /* ---- Playground ---- */
 .intro {

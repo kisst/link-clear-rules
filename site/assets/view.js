@@ -68,8 +68,20 @@
 
   const LONG_PATTERN = 36; // a longer pattern gets a line of its own
 
-  /** Where a rule is written: provider, the field it is in, and the pattern or id. */
-  const source = (provider, field, text) => `${esc(provider)} · ${field}: ${code(text)}`;
+  /**
+   * A link that opens a pattern in regex101 as the app runs it: Java flavour,
+   * the flags the app uses, and the link the pattern was applied to. Following
+   * it sends the pattern and that link to regex101.com.
+   */
+  function regex101(ran, label) {
+    const href =
+      `https://regex101.com/?regex=${encodeURIComponent(ran.regex)}&testString=${encodeURIComponent(ran.on)}` +
+      `&flags=${ran.flags}&flavor=java`;
+    return `<a class="regex101" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="Opens this pattern and link on regex101.com">${label || 'regex101'}</a>`;
+  }
+
+  /** Where a rule is written: provider, the field it is in, the pattern or id, and a way to try it. */
+  const source = (provider, field, text, ran) => `${esc(provider)} · ${field}: ${code(text)} ${regex101(ran)}`;
 
   /** One row per thing that happened: {what, source} as HTML. */
   function steps(trace) {
@@ -78,7 +90,7 @@
       for (const a of hop.attempts) {
         rows.push({
           what: a.target !== null ? `Redirect followed${decodingOf(a)}` : `Redirect not followed: ${esc(a.reason || 'no usable link')}`,
-          source: a.kind === 'rule' ? source(a.provider, 'redirectRules', a.id) : source(a.provider, 'redirections', a.pattern),
+          source: a.kind === 'rule' ? source(a.provider, 'redirectRules', a.id, a.ran) : source(a.provider, 'redirections', a.pattern, a.ran),
           failed: a.target === null,
           long: a.kind !== 'rule' && a.pattern.length > LONG_PATTERN,
         });
@@ -90,7 +102,7 @@
       for (const m of entry.matches) {
         rows.push({
           what: `Removed ${code(m.text.replace(/^[&?#]/, ''))}`,
-          source: source(providers, field, entry.pattern),
+          source: source(providers, field, entry.pattern, entry.ran),
           long: entry.pattern.length > LONG_PATTERN,
         });
       }
@@ -99,7 +111,7 @@
       for (const m of entry.matches) {
         rows.push({
           what: `Removed ${code(m.text)}`,
-          source: source(entry.provider, 'rawRules', entry.pattern),
+          source: source(entry.provider, 'rawRules', entry.pattern, entry.ran),
           long: entry.pattern.length > LONG_PATTERN,
         });
       }
@@ -127,9 +139,12 @@
 
   /**
    * One cleaned link, from engine.clean(): the link with removed text struck
-   * through, the cleaned link, and what each rule did.
+   * through, the cleaned link, and what each rule did. `yours` lists the
+   * visitor's own providers ({name, urlPattern}); for one that doesn't match
+   * the link, the result says so, since that is the usual reason a new rule
+   * seems to do nothing.
    */
-  function renderResult(result) {
+  function renderResult(result, yours) {
     const t = result.trace;
     if (t.error) {
       return (
@@ -176,6 +191,15 @@
     let note = names.length ? `Matching providers: ${esc(names.join(', '))}.` : 'No provider matches this link.';
     if (rows.length === 0 && names.length) note += ' None of their rules apply.';
     for (const [name, exception] of skipped) note += ` ${esc(name)} is skipped by its exception ${code(exception)}.`;
+    const unmatched = (yours || []).filter((p) => !names.includes(p.name) && !skipped.has(p.name));
+    if (unmatched.length > 3) {
+      note += ` ${unmatched.length} of your providers do not match this link.`;
+    } else {
+      for (const p of unmatched) {
+        const ran = { regex: p.urlPattern, flags: 'i', on: result.input };
+        note += ` Your provider ${esc(p.name)} does not match this link: ${regex101(ran, 'try its urlPattern in regex101')}.`;
+      }
+    }
     return html + `<p class="matching">${note}</p></article>`;
   }
 

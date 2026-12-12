@@ -120,6 +120,36 @@ test('validation reports what the app refuses, in its words', () => {
   ]);
 });
 
+test('the trace records what each pattern ran on, as the app runs it', () => {
+  const t = engine.clean(appTestRules, 'https://raw.com/track/abc/item?utm_source=x#top').trace;
+  assert.deepStrictEqual(t.params[0].ran, {
+    regex: '(?:&|[/?#&])(?:(?:utm_source)=([^&]*))',
+    flags: 'g',
+    on: 'https://raw.com/track/abc/item?utm_source=x',
+  });
+  assert.deepStrictEqual(t.raw[0].ran, { regex: '/track/[^/?]*', flags: 'gi', on: 'https://raw.com/track/abc/item' });
+  const hop = engine.clean(appTestRules, 'https://out.com/go?u=https%3A%2F%2Fb.com%2F').trace.hops[0];
+  assert.deepStrictEqual(hop.attempts[0].ran, { regex: '^https?://out\\.com/go\\?u=([^&]+)', flags: 'i', on: 'https://out.com/go?u=https%3A%2F%2Fb.com%2F' });
+});
+
+test('the providers behind a result: specific ones before globalRules', () => {
+  const acting = (url) => engine.actingProviders(engine.clean(appTestRules, url).trace);
+  assert.deepStrictEqual(acting('https://shop.com/p?ref=xyz&utm_source=a'), ['Global', 'Referral']);
+  assert.deepStrictEqual(acting('https://out.com/go?u=https%3A%2F%2Fb.com%2Fx'), ['Redir']);
+  assert.deepStrictEqual(acting('https://safe.com/admin?keep=1'), ['Except'], 'an exception counts as acting');
+  // Nothing acted: the providers the link is for ("Global" is an ordinary name here).
+  assert.deepStrictEqual(acting('https://raw.com/item'), ['Global', 'Raw']);
+
+  const withGlobal = engineFor({
+    globalRules: { urlPattern: '.*', rules: ['utm_source'] },
+    site: { urlPattern: '^https://site\\.example', rules: ['sid'] },
+  });
+  const behind = (url) => engine.actingProviders(engine.clean(withGlobal, url).trace);
+  assert.deepStrictEqual(behind('https://site.example/?sid=1&utm_source=a'), ['site']);
+  assert.deepStrictEqual(behind('https://other.example/?utm_source=a'), ['globalRules']);
+  assert.deepStrictEqual(behind('https://other.example/?id=1'), ['globalRules']);
+});
+
 test('the trace explains a declared redirect step by step', () => {
   const compiled = engineFor({
     w: {

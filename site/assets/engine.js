@@ -465,6 +465,7 @@
           kind: r.kind,
           id: r.id ?? null,
           pattern: r.pattern,
+          ran: { regex: r.pattern, flags: r.expression.flags, on: url },
           defaultScheme: r.rule?.defaultScheme,
           ...groupsWithPositions(r.expression, url, captures),
           ...(r.kind === 'rule' ? replayRule(r.rule, captures) : replayLegacy(captures[0])),
@@ -552,10 +553,11 @@
     }
     for (const [name, sources] of names) {
       // The name is itself a pattern, so it is not escaped. Case-sensitive.
-      const re = new RegExp(`(?:&|[/?#&])(?:(?:${name})=([^&]*))`, 'g');
+      const regex = `(?:&|[/?#&])(?:(?:${name})=([^&]*))`;
+      const re = new RegExp(regex, 'g');
       const matches = [...text.matchAll(re)];
       if (matches.length === 0) continue;
-      const entry = { pattern: name, sources, matches: [] };
+      const entry = { pattern: name, ran: { regex, flags: 'g', on: text }, sources, matches: [] };
       for (const m of matches) {
         const key = m[0].replace(/^[&/?#]+/, '').split('=')[0];
         const value = m[1] ?? '';
@@ -575,6 +577,7 @@
         trace.raw.push({
           provider: cp.provider.name,
           pattern: raw.pattern,
+          ran: { regex: raw.pattern, flags: 'gi', on: text },
           matches: matches.map((m) => ({ text: m[0], positions: map.slice(m.index, m.index + m[0].length) })),
         });
         ({ text, map } = removeMatches(text, map, matches));
@@ -644,6 +647,30 @@
     return { pass: failures.length === 0, failures, result };
   }
 
+  /**
+   * The providers that had a part in cleaning a link: one whose redirect was
+   * tried, whose rule or raw rule removed something, or whose exception
+   * applied. globalRules only when nothing more specific did. If nothing
+   * acted at all, the providers the link is for.
+   */
+  function actingProviders(trace) {
+    const GLOBAL = 'globalRules';
+    const names = new Set();
+    for (const hop of trace.hops) {
+      for (const a of hop.attempts) names.add(a.provider);
+      for (const e of hop.excepted) names.add(e.name);
+    }
+    for (const p of trace.params) for (const s of p.sources) names.add(s.provider);
+    for (const r of trace.raw) names.add(r.provider);
+    for (const e of trace.stage?.excepted || []) names.add(e.name);
+    const specific = [...names].filter((n) => n !== GLOBAL);
+    if (specific.length) return specific;
+    if (names.size) return [...names];
+    const applied = trace.hops[0]?.applied || [];
+    const sites = applied.filter((n) => n !== GLOBAL);
+    return sites.length ? sites : applied;
+  }
+
   return Object.freeze({
     MAX_REDIRECTS,
     RuleError,
@@ -656,6 +683,7 @@
     compile,
     clean,
     checkCase,
+    actingProviders,
     tidy,
   });
 });

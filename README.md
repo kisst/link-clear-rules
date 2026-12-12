@@ -29,7 +29,8 @@ that shows what the app does with a link and which rule does it, for the
 published rules and for rules you paste in, and the
 [writing guide](https://kisst.github.io/link-clear-rules/guide.html) with test
 cases you can try on the page. Both work in the browser; the links you enter
-are not sent anywhere.
+are not sent anywhere, unless you follow one of the "regex101" links, which
+open a rule's pattern and its link on regex101.com.
 
 ## How this repo relates to ClearURLs
 

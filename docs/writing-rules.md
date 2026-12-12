@@ -171,6 +171,33 @@ alternation, `?`, `*`, `+`, `{n,m}` and `^` work in both. Avoid named groups
 groups (JavaScript rejects them). If one of the app's default patterns fails
 to compile in Java, the app silently skips that whole provider.
 
+### Trying a pattern on its own
+
+[regex101](https://regex101.com/) shows what a pattern matches in a link,
+explains each part of it and can step through a match, which makes it the
+place to write a pattern or find out why one doesn't match. To try a rule's
+pattern there:
+
+- choose the **Java** flavour, which is what the app compiles patterns with;
+- paste the pattern as a regex, not as it is written in JSON: `\\.` in the
+  file is `\.` there;
+- switch on the `i` flag (ignore case) for everything except the names in
+  `rules` and `referralMarketing`;
+- for a name, test the whole expression the app builds from it,
+  `(?:&|[/?#&])(?:(?:NAME)=([^&]*))`, with your pattern in place of `NAME`
+  and the `g` flag;
+- use the link as the test string.
+
+The [playground](https://kisst.github.io/link-clear-rules/) does these steps
+for you: the "regex101" link beside each rule in a result opens that pattern
+on regex101 with its flags and the link it was applied to. If a provider of
+yours doesn't match a link at all, the result offers the same for its
+`urlPattern`. Following such a link sends the pattern and the link to
+regex101.com.
+
+[Regexper](https://regexper.com/) draws a pattern as a diagram, which helps
+when reading one you didn't write.
+
 ## Examples
 
 Each example shows the change to `data.min.json` and the test case that goes

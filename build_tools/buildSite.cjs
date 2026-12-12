@@ -45,7 +45,8 @@ const FOOTER = `<footer class="site-footer"><div class="wrap">
   <p>Rule files: <a href="data.min.json">data.min.json</a> (<a href="rules.min.hash">sha256</a>),
     <a href="data.minify.json">data.minify.json</a> (<a href="rules.minify.hash">sha256</a>),
     <a href="commit.txt">source commit</a>.</p>
-  <p>These pages work in your browser. The links and rules you enter are not sent anywhere.</p>
+  <p>These pages work in your browser. The links and rules you enter are not sent anywhere, unless you follow a
+    regex101 link: that opens the pattern and its link on regex101.com.</p>
   <p>Link Clear rules are a fork of the <a href="https://gitlab.com/ClearURLs/rules">ClearURLs rules</a>, licensed LGPL-3.0.</p>
 </div></footer>`;
 

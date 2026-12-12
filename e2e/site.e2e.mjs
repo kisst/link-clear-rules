@@ -102,6 +102,50 @@ for (const name of (process.env.ENGINES || 'chromium,firefox,webkit').split(',')
       assert.deepEqual(errors, []);
     });
 
+    await t.test('an empty editor says which rules clean the links, and lists them first', async () => {
+      const { page } = await visit();
+      assert.match(await page.locator('#rules-status').textContent(), /No rules of your own: the links are cleaned with Link Clear rules only/);
+      const first = page.locator('#load optgroup').first();
+      assert.equal(await first.getAttribute('label'), 'Link Clear rules that match your links');
+      assert.deepEqual(await first.locator('option').allTextContents(), ['youtube', 'amazon', 'instagram', 'globalRules']);
+      await page.uncheck('#defaults');
+      await eventually(async () => assert.match(await page.locator('#rules-status').textContent(), /No rules are applied/));
+    });
+
+    await t.test('each rule in a result opens in regex101 as the app runs it', async () => {
+      const { page } = await visit();
+      const link = page.locator('#results .result').first().locator('.steps a.regex101').first();
+      const target = new URL(await link.getAttribute('href'));
+      assert.equal(target.origin, 'https://regex101.com');
+      assert.deepEqual(Object.fromEntries(target.searchParams), {
+        regex: '(?:&|[/?#&])(?:(?:feature)=([^&]*))',
+        testString: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&feature=share&si=AbCdEf&t=42',
+        flags: 'g',
+        flavor: 'java',
+      });
+      assert.equal(await link.getAttribute('target'), '_blank');
+      assert.match(await link.getAttribute('rel'), /noopener/);
+
+      const redirect = new URL(await page.locator('#results .result').nth(2).locator('.steps a.regex101').first().getAttribute('href'));
+      assert.match(redirect.searchParams.get('regex'), /^\^https\?:\\\/\\\/l\[a-z\]\?\\\.instagram/);
+      assert.equal(redirect.searchParams.get('flags'), 'i');
+      assert.match(redirect.searchParams.get('testString'), /^https:\/\/l\.instagram\.com\//);
+    });
+
+    await t.test('a provider of yours that does not match a link is pointed out', async () => {
+      const { page } = await visit();
+      await page.selectOption('#load', 'new');
+      await page.fill('#links', 'https://www.example.org/a?session_tag=1\nhttps://www.example.com/a?session_tag=1');
+      await eventually(async () => assert.equal(await page.locator('#results .result').count(), 2));
+      const notes = await page.locator('#results .matching').allTextContents();
+      assert.doesNotMatch(notes[0], /does not match/);
+      assert.match(notes[1], /Your provider example\.org does not match this link: try its urlPattern in regex101\./);
+      const target = new URL(await page.locator('#results .matching a.regex101').getAttribute('href'));
+      assert.equal(target.searchParams.get('regex'), '^https?:\\/\\/(?:[a-z0-9-]+\\.)*?example\\.org');
+      assert.equal(target.searchParams.get('testString'), 'https://www.example.com/a?session_tag=1');
+      assert.equal(target.searchParams.get('flags'), 'i');
+    });
+
     await t.test('the address holds the page, so reloading or sharing it gives the same', async () => {
       const { page, context } = await visit();
       await page.fill('#links', 'https://example.com/?utm_source=a&id=1');
@@ -219,7 +263,29 @@ for (const name of (process.env.ENGINES || 'chromium,firefox,webkit').split(',')
       await first.locator('.try-head a').click();
       await page.waitForURL(/#s=z/);
       await eventually(async () => assert.equal(await value(page, '#links'), 'https://youtu.be/abc?is=1&t=7'));
+      assert.deepEqual(Object.keys(JSON.parse(await value(page, '#rules')).providers), ['youtube'], 'the rule comes along');
       assert.deepEqual(errors, []);
+    });
+
+    await t.test('the guide: an example opens in the playground with the rule it is about', async () => {
+      const { page } = await visit('guide.html#6-a-redirect-wrapper');
+      // The redirect-wrapper example: the l.instagram.com link.
+      const boxes = page.locator('.try');
+      let wrapper = null;
+      for (let i = 0; i < (await boxes.count()); i++) {
+        if ((await boxes.nth(i).locator('input').inputValue()).startsWith('https://l.instagram.com/')) wrapper = boxes.nth(i);
+      }
+      assert.ok(wrapper, 'the Instagram wrapper example is on the page');
+      await eventually(async () => assert.match(await wrapper.locator('.try-head a').getAttribute('href'), /^\.\/#s=z/));
+      await wrapper.locator('.try-head a').click();
+      await page.waitForURL(/#s=z/);
+
+      await eventually(async () => assert.equal(await value(page, '#links'), 'https://l.instagram.com/?u=https%3A%2F%2Fexample.com%2Fpage&e=AT0abc'));
+      const rules = JSON.parse(await value(page, '#rules'));
+      assert.deepEqual(Object.keys(rules.providers), ['instagram'], 'the editor shows the rule that cleans the link');
+      assert.ok(rules.providers.instagram.redirections.length > 0);
+      assert.equal(await page.locator('#rules-status').textContent(), '1 provider applied.');
+      assert.deepEqual(await cleaned(page), ['https://example.com/page']);
     });
 
     await t.test('the guide: a providers block opens in the playground with its links', async () => {
