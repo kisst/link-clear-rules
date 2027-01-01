@@ -1,5 +1,14 @@
 [
   {
+    "url": "https://www.intersportrent.ch/en/ski-rental/switzerland/4-vallees/haute-nendaz?gad_source=1&gad_campaignid=1234567890&gbraid=0AAAAAexampleBRAID&gclid=EXAMPLEgclidEXAMPLE",
+    "strip": [
+      "gad_source",
+      "gad_campaignid",
+      "gbraid",
+      "gclid"
+    ]
+  },
+  {
     "url": "https://www.temu.com/goods.html?goods_id=601099512345678&_oak_page_source=417&refer_page_sn=10032&refer_source=0&_x_sessn_id=abc",
     "strip": [
       "_oak_page_source",
