@@ -1,0 +1,51 @@
+# Guard against committing real ad-click / tracker identifiers as rule data.
+#
+# This repo's test fixtures and rule examples contain URLs on purpose. The danger
+# is pasting a *real* tracked URL (from an email, an ad click, a browser) whose
+# gclid/gbraid/etc. is a live identifier tied to a real person's click. Those must
+# never land in history. Use obvious placeholders instead (EXAMPLE..., 1234...).
+#
+# Run locally:  gitleaks detect --config .gitleaks.toml --no-banner
+# CI runs it on every push and PR (see .github/workflows/secret-scan.yml).
+
+title = "link-clear-rules tracker-ID guard"
+
+[[rules]]
+id = "google-gclid"
+description = "Real Google Ads click ID (gclid). Use a placeholder in test data."
+# Real gclid/dclid values are long base64url blobs (~20+ chars). Placeholders we
+# allow contain EXAMPLE, so the allowlist skips them whatever their length.
+# The separator is (?i) case-insensitive and accepts a literal `=` or a URL-encoded
+# one (`%3D`, double-encoded `%253D`) -- these IDs often ride inside a redirect URL
+# that is itself a query value, where the `=` is percent-encoded.
+# gclsrc is deliberately not matched: it is a short source label (e.g. "aw.ds"),
+# not a click identifier.
+regex = '''(?i)(?:gclid|dclid)(?:=|%(?:25)*3D)[A-Za-z0-9_-]{20,}'''
+tags = ["tracker", "privacy"]
+
+[[rules]]
+id = "google-braid"
+description = "Real Google Ads gbraid/wbraid click ID. Use a placeholder in test data."
+regex = '''(?i)[gw]braid(?:=|%(?:25)*3D)[A-Za-z0-9_-]{20,}'''
+tags = ["tracker", "privacy"]
+
+[[rules]]
+id = "facebook-fbclid"
+description = "Real Facebook click ID (fbclid). Use a placeholder in test data."
+regex = '''(?i)fbclid(?:=|%(?:25)*3D)[A-Za-z0-9_-]{30,}'''
+tags = ["tracker", "privacy"]
+
+[[rules]]
+id = "microsoft-msclkid"
+description = "Real Microsoft/Bing click ID (msclkid). Use a placeholder in test data."
+regex = '''(?i)msclkid(?:=|%(?:25)*3D)[A-Za-z0-9]{24,}'''
+tags = ["tracker", "privacy"]
+
+[allowlist]
+description = "Placeholders are allowed; they are how fixtures must be written."
+regexes = [
+  '''EXAMPLE''',
+  '''example''',
+  '''1234567890''',
+  '''0AAAAAexampleBRAID''',
+]
