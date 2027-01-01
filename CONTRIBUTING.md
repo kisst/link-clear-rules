@@ -16,6 +16,14 @@ examples for every kind of rule.
    parameters that must be removed and the ones that must stay. Try the rule
    in the [playground](https://kisst.github.io/link-clear-rules/) first; its
    "Copy as test cases" button writes the cases for you.
+   **Synthesize the test URL; never paste a real tracked link.** A link from
+   your own browser or email leaks two ways: its `gclid`/`gbraid`/`fbclid` is a
+   live identifier tied to a real click, and its path can reveal a real place or
+   account (a city, a resort, a username). Build the case on `example.com` with
+   placeholder values (`gclid=EXAMPLEgclid`), keeping only the query parameters
+   the rule acts on. CI (`.github/workflows/secret-scan.yml`) fails the PR if it
+   spots a real tracker ID, but it can't catch every real path, so this is on
+   you.
 4. One commit per site, with its test cases in the same commit. Several sites
    can share a PR.
 5. CI must pass (see "Validation" in the README).
